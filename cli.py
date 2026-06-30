@@ -59,6 +59,7 @@ def list_tasks() -> None:
 
     # Create a Rich Table with custom column headers and styling
     table = Table(title="Current Task List (Recently Added First)", border_style="cyan", header_style="bold magenta")
+    table.add_column("ID", justify="center", style="bold white")
     table.add_column("Title", style="bold green")
     table.add_column("Description", style="white")
     table.add_column("Priority", justify="center")
@@ -81,6 +82,7 @@ def list_tasks() -> None:
 
         # Add a row to our table
         table.add_row(
+            str(task.id),
             task.title,
             task.description,
             priority_colored,
