@@ -75,16 +75,16 @@ Open the project files in your editor (e.g., VS Code or Cursor) and read the com
 
 | File Name | Purpose | What you will learn |
 | :--- | :--- | :--- |
-| **`models.py`** | Defines what a "Task" is | **OOP & Typing**: Classes, attributes, constructor (`__init__`), instance methods, class methods, and type declarations (e.g. `title: str`). |
+| **`models.py`** | Defines what a "Task" is | **OOP & Typing**: Classes, attributes, constructor (`__init__`), instance methods, class methods, and type declarations (e.g. `title: str`, `created_at: str`). |
 | **`storage.py`** | Handles reading and writing data to `tasks.json` | **Basics & Errors**: File I/O, converting objects to dicts, List Comprehensions, and `try-except` blocks for error safety. |
-| **`cli.py`** | Displays menus, tables, and handles inputs | **Control Flow & Packages**: Infinite loops (`while True`), conditional logic (`if/elif/else`), utilizing the third-party `rich` package. |
+| **`cli.py`** | Displays menus, tables, and handles inputs | **Control Flow & Packages**: Infinite loops (`while True`), conditional logic (`if/elif/else`), utilizing the third-party `rich` package, and reversing lists using slice `[::-1]`. |
 | **`main.py`** | The entry point to start the application | **Main Block**: The `if __name__ == "__main__":` entry pattern, and handling graceful exits (Ctrl+C). |
 
 #### Core OOP Vocabulary to Memorize:
-* **Class**: The blueprint. E.g., The `Task` class defines that every task has an ID, title, description, and status.
+* **Class**: The blueprint. E.g., The `Task` class defines that every task has a title, description, priority, status, and created time.
 * **Object / Instance**: The actual item created using the blueprint. E.g., `Task(1, "Learn Git", ...)` is a Task object.
 * **Constructor (`__init__`)**: The initialization function that runs automatically when you create a new object.
-* **Typing / Type Hints**: Specifying data types (e.g., `task_id: int`). It helps editors show warnings if you pass a string where an integer is expected, preventing bugs before running the code.
+* **Typing / Type Hints**: Specifying data types (e.g., `title: str`). It helps editors show warnings if you pass a number where a string is expected, preventing bugs before running the code.
 
 ---
 
@@ -95,10 +95,11 @@ python main.py
 ```
 **Try these actions in the CLI:**
 1. Select Option **2** to add a task. Enter a title, description, and select a priority.
-2. Select Option **1** to view the task list in a beautiful colored table.
-3. Select Option **3** to complete the task using its ID.
-4. Select Option **5** to exit.
-5. Notice that a file named `tasks.json` is created in your directory. Open it to see how your tasks are saved!
+2. Select Option **1** to view the task list in a beautiful colored table. **Notice that your newest, recently added tasks are displayed at the very top of the table** with a "Created At" timestamp!
+3. Select Option **3** to complete the task by entering its **Title** (no ID needed, case-insensitive!).
+4. Select Option **4** to delete the task by entering its **Title**.
+5. Select Option **5** to exit.
+6. Open the automatically created `tasks.json` file in your folder to see how your tasks are saved!
 
 ---
 

@@ -8,14 +8,14 @@ interactive, and colorful user interface in the terminal.
 Concepts shown here:
 1. Third-party package imports (rich).
 2. Control Flow: Infinite loops (while True) and conditional checks (if/elif/else).
-3. Input validation: Converting strings to integers safely, checking constraints.
-4. CRUD operations: Create (Add), Read (List), Update (Complete), Delete (Remove).
+3. Input validation: Prompting for strings and list matching.
+4. CRUD operations: Create (Add), Read (List newest first), Update (Complete by Title), Delete (Remove by Title).
 """
 
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
-from rich.prompt import Prompt, IntPrompt
+from rich.prompt import Prompt
 from rich.align import Align
 
 # Import storage operations and the Task class
@@ -37,16 +37,20 @@ def display_welcome_banner() -> None:
 def display_menu() -> None:
     """Displays the interactive options menu to the user."""
     menu_text = (
-        "[bold green]1.[/bold green] List all tasks\n"
+        "[bold green]1.[/bold green] List all tasks (Newest First)\n"
         "[bold green]2.[/bold green] Add a new task\n"
-        "[bold green]3.[/bold green] Mark a task as completed\n"
-        "[bold green]4.[/bold green] Delete a task\n"
+        "[bold green]3.[/bold green] Mark a task as completed (By Title)\n"
+        "[bold green]4.[/bold green] Delete a task (By Title)\n"
         "[bold green]5.[/bold green] Exit program"
     )
     console.print(Panel(menu_text, title="[bold yellow]Menu Options[/bold yellow]", border_style="yellow", expand=False))
 
 def list_tasks() -> None:
-    """Reads tasks from the JSON storage and renders them in a beautiful table."""
+    """
+    Reads tasks from the JSON storage and renders them in a beautiful table.
+    Demonstrates:
+      - Slicing syntax: tasks[::-1] reverses the list so the recently added task shows up at the top.
+    """
     tasks = storage.load_tasks()
 
     if not tasks:
@@ -54,15 +58,16 @@ def list_tasks() -> None:
         return
 
     # Create a Rich Table with custom column headers and styling
-    table = Table(title="Current Task List", border_style="cyan", header_style="bold magenta")
-    table.add_column("ID", justify="center", style="bold white")
+    table = Table(title="Current Task List (Recently Added First)", border_style="cyan", header_style="bold magenta")
     table.add_column("Title", style="bold green")
     table.add_column("Description", style="white")
     table.add_column("Priority", justify="center")
     table.add_column("Status", justify="center")
+    table.add_column("Created At", justify="center", style="dim white")
 
-    # Iterate through the list of task objects
-    for task in tasks:
+    # Iterate through the list of task objects in REVERSE order (newest first).
+    # tasks[::-1] creates a reversed copy of the list.
+    for task in tasks[::-1]:
         # Determine priority text colors dynamically
         if task.priority.lower() == "high":
             priority_colored = "[bold red]High[/bold red]"
@@ -76,11 +81,11 @@ def list_tasks() -> None:
 
         # Add a row to our table
         table.add_row(
-            str(task.id),
             task.title,
             task.description,
             priority_colored,
-            status_text
+            status_text,
+            task.created_at
         )
 
     # Print the table to the console
@@ -97,16 +102,21 @@ def add_task() -> None:
         console.print("[red][X] Error: Task title cannot be empty.[/red]\n")
         return
 
+    # Load existing tasks to check if title already exists
+    tasks = storage.load_tasks()
+    
+    # Validation: prevent exact duplicate task titles to make searching by title reliable
+    if any(task.title.lower() == title.lower() for task in tasks):
+        console.print(f"[red][X] Error: A task with the title '{title}' already exists.[/red]\n")
+        return
+
     # 2. Ask for description.
     description = Prompt.ask("Enter task description (optional)", default="No description provided").strip()
 
     # 3. Ask for priority, listing choices so the input is automatically validated.
     priority = Prompt.ask("Select priority", choices=["Low", "Medium", "High"], default="Medium")
 
-    # Load existing tasks to determine a unique ID
-    tasks = storage.load_tasks()
-    
-    # Calculate unique ID: if tasks exist, find the maximum ID and add 1. Otherwise, start at 1.
+    # Calculate unique ID (kept internally)
     new_id = max([task.id for task in tasks]) + 1 if tasks else 1
 
     # OOP IN ACTION: Create a new instance of the Task class
@@ -123,12 +133,12 @@ def add_task() -> None:
 
     # Save the updated list to our storage
     if storage.save_tasks(tasks):
-        console.print(f"[green][V] Success: Task '{title}' added with ID #{new_id}![/green]\n")
+        console.print(f"[green][V] Success: Task '{title}' added successfully![/green]\n")
     else:
         console.print("[red][X] Error: Failed to save the task. Please try again.[/red]\n")
 
 def mark_task_completed() -> None:
-    """Asks for a task ID and updates its status to completed."""
+    """Asks for a task Title and updates its status to completed."""
     console.print("[bold cyan][V] Mark Task Completed[/bold cyan]")
     tasks = storage.load_tasks()
 
@@ -136,32 +146,31 @@ def mark_task_completed() -> None:
         console.print("[yellow][!] No tasks available to complete.[/yellow]\n")
         return
 
-    # Prompt the user for an integer. IntPrompt handles input validation automatically.
-    # It will prompt again if the user inputs text.
-    task_id = IntPrompt.ask("Enter the Task ID to mark completed")
+    # Prompt the user for the task title (case-insensitive check)
+    task_title = Prompt.ask("Enter the Title of the task to mark completed").strip()
 
-    # Search for the task with the matching ID
+    # Search for the task with the matching title
     found_task = None
     for task in tasks:
-        if task.id == task_id:
+        if task.title.lower() == task_title.lower():
             found_task = task
             break
 
     if found_task:
         # Check if it was already completed
         if found_task.completed:
-            console.print(f"[yellow][!] Task #{task_id} is already completed.[/yellow]\n")
+            console.print(f"[yellow][!] Task '{found_task.title}' is already completed.[/yellow]\n")
         else:
             found_task.completed = True
             if storage.save_tasks(tasks):
-                console.print(f"[green][V] Success: Task #{task_id} has been marked as completed![/green]\n")
+                console.print(f"[green][V] Success: Task '{found_task.title}' has been marked as completed![/green]\n")
             else:
                 console.print("[red][X] Error: Failed to save updates.[/red]\n")
     else:
-        console.print(f"[red][X] Error: Task with ID #{task_id} not found.[/red]\n")
+        console.print(f"[red][X] Error: Task with Title '{task_title}' not found.[/red]\n")
 
 def delete_task() -> None:
-    """Asks for a task ID and deletes it from storage."""
+    """Asks for a task Title and deletes it from storage."""
     console.print("[bold red][-] Delete a Task[/bold red]")
     tasks = storage.load_tasks()
 
@@ -169,22 +178,26 @@ def delete_task() -> None:
         console.print("[yellow][!] No tasks available to delete.[/yellow]\n")
         return
 
-    task_id = IntPrompt.ask("Enter the Task ID to delete")
+    # Prompt the user for the task title to delete (case-insensitive check)
+    task_title = Prompt.ask("Enter the Title of the task to delete").strip()
 
     # Check if the task exists
-    task_exists = any(task.id == task_id for task in tasks)
+    task_to_delete = None
+    for task in tasks:
+        if task.title.lower() == task_title.lower():
+            task_to_delete = task
+            break
 
-    if task_exists:
-        # Use a list comprehension to filter out the task to be deleted.
-        # This keeps all tasks EXCEPT the one with task.id == task_id.
-        updated_tasks = [task for task in tasks if task.id != task_id]
+    if task_to_delete:
+        # Use a list comprehension to filter out the task to be deleted by title.
+        updated_tasks = [task for task in tasks if task.title.lower() != task_title.lower()]
         
         if storage.save_tasks(updated_tasks):
-            console.print(f"[green][V] Success: Task #{task_id} has been deleted![/green]\n")
+            console.print(f"[green][V] Success: Task '{task_to_delete.title}' has been deleted![/green]\n")
         else:
             console.print("[red][X] Error: Failed to save changes.[/red]\n")
     else:
-        console.print(f"[red][X] Error: Task with ID #{task_id} not found.[/red]\n")
+        console.print(f"[red][X] Error: Task with Title '{task_title}' not found.[/red]\n")
 
 def start_cli() -> None:
     """The main run loop of our CLI application."""
